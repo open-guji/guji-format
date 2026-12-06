@@ -185,13 +185,14 @@ book-text/
 | `note` | string | 否 | 说明 | |
 | `fetched_at` | string | 否 | 入库日期 | |
 | `revision`、`guji_markdown` | string | 否 | **存量，不维护**：original 的版本由三条线管（§三·4），不用 `revision` | |
+| `text_layout` | object | 否（没写＝`vol-juan`） | 目录模式，见 3.3a；**mode 决定全部逻辑** | `{"mode": "vol-juan"}` |
 | `heading_levels` | array of string | 否 | 标题符各级的名字，第 i 项是第 i 级（`#`× i，[04 §4.2](./04-guji-punct.md)）；供目录、检索显示 | `["卷", "類", "書"]` |
 
 **章条目（每册一条）：**
 
 | 字段 | 类型 | 必填 | 含义 | 例 |
 |---|---|---|---|---|
-| `n`、`file`、`title` | | 是 | 同 3.1；`n`＝册号＝各层文件的 `volume` | |
+| `n`、`file`、`title` | | 是 | 同 3.1；`n`＝册号＝各层文件的 `volume`。**original 里「章」就是册**：`chapters` 只是存量字段名，文档与界面一律叫「册」 | |
 | `char_file` | string | **是** | 文本真源文件名 | `"002.char.json"` |
 | `cord_file` | string | 否（文本线 0.x 的册必填，F-OV-04） | 像素框文件名 | `"002.cord.json"` |
 | `punct_file` | string | 否 | 标点文件名 | `"002.punct.json"` |
@@ -205,13 +206,51 @@ book-text/
 | `punct_version` | string | 有 punct 时必填 | punct `version` 的镜像 | `"1.1.0"` |
 | `entity_version` | string | 有 entity 时必填 | entity `version` 的镜像 | `"1.4.0"` |
 | `pages` | string | 否 | 本册覆盖的页号范围（扫描顺序号，首尾都含） | `"1-188"` |
-| `juan` | array | 否 | 本册所含卷的首末 `[首卷, 末卷]`（整数，首尾都含；一册一卷写成 `[n, n]`）。转录本的 `juan` 是字符串卷号，见 3.2 | `[1, 2]` |
+| `juan` | array | 否 | 本册所含卷的首末 `[首卷, 末卷]`（整数，首尾都含；一册一卷写成 `[n, n]`）。`vol-collection-juan` 的册写 `[{"collection": "<code>", "juan": [首, 末]}, …]`，按册内次序（3.3a）。转录本的 `juan` 是字符串卷号，见 3.2 | `[1, 2]` |
 | `lines_file`、`rich_file` | string | **只在 derived 分支** | 生成物文件名 | `"002.lines.md"` |
 | `headings` | array | 否；punct 有进目录的标题符时由脚本写 | 本册目录**缓存**：punct 里 `toc` 不为 `false` 的标题符按读序抽出，每项 `{level, label, anchor}`（`label` 取标题符的 `label`，缺省取标题原文）。由 `build_texts_index.py` 生成，不手改；校验与 punct 一致。阅读器读它就能画全书目录，不用下载各册 punct | `[{"level": 1, "label": "卷二　經部二", "anchor": "39:1:1"}]` |
 
 - **有这个字段＝有这个文件**：写了的 `*_file` 必须存在，文件名必须是 `NNN.<代号>.json`／`.md`（F-OV-04）。
 - 三个 `*_version` 是镜像，必须和各自文件顶层的 `version` 相等（F-OV-01），由 `bump_original.py` 同步，不手改。
 - 文本线 major ≥2 的验收记录放在 char 顶层 `review`（过渡期的 `text_review` 字段不再用）。
+
+### 3.3a 目录模式 `text_layout`（2026-12-06 sheldon 定）
+
+每个条目选一种目录模式。**`mode` 决定全部逻辑**：URL、编号、左侧目录怎么展开、各 pipeline 怎么认卷。`levels` 与 headings 的 `label` 只是显示名，可以随意改，不参与任何判断。
+
+| `mode` | 层级 | 用于 | 状态 |
+|---|---|---|---|
+| `vol-juan` | 册 → 卷 | Book：最常见（四库总目、汉书、全唐文等） | 现行；original 没写 `text_layout` 时按它 |
+| `vol-collection-juan` | 册 → 卷；另有 collection（一个 collection 含多册） | Book：套书（如全上古三代秦漢三國六朝文的 15 種） | 现行 |
+| `hui` | 回 | 章回小说 | 定义 |
+| `juan` | 卷 | Work：只分卷的作品 | 占位，暂不实现 |
+| `pian` | 篇 | Work：只分篇的作品 | 占位，暂不实现 |
+
+规则：
+
+1. **Book 一律用 `vol` 开头的模式**，按这部书实际的分册拆。**Work 按作品内部结构拆**（卷或篇），因为不同版本分册不同。
+2. **URL 只分第一层**，不管什么模式：Book 的 URL 永远是 `/read/<id>/<册号>`。卷、篇、collection 都不进路径，用锚点跳。
+3. `vol-collection-juan`：第一层仍按册（`chapters[]` 每册一条），URL 也按册；**卷号只在 collection 内唯一**，凡用到卷号的地方都带 collection（册条目 `juan`、对校取卷、参校语料、钉位）。目录可以按 collection → 册 → 卷 展开，这是 UI 的个性化，不影响数据和 URL。这个模式只适用于 Book；Work 的套书以后用到再定。
+4. 转录本（维基文库、Kanripo 等）不写 `text_layout`，网站照旧显示，不进这套逻辑。
+
+写法（版本 `index.json` 顶层；book-index 的 Book 条目为真源，这里是镜像）：
+
+```
+"text_layout": {
+  "mode": "vol-collection-juan",
+  "levels": {"vol": "冊", "collection": "種", "juan": "卷"},
+  "collections": [
+    {"code": "shang", "title": "全上古三代文", "work_id": "d59gdzjpxyww", "juan": 16, "vols": [1, 2, 3]},
+    {"code": "qin", "title": "全秦文", "work_id": "d59gdzjpxywx", "juan": 1, "vols": [3]}
+  ]
+}
+```
+
+| 字段 | 必填 | 含义 |
+|---|---|---|
+| `mode` | 是 | 上表五种之一 |
+| `levels` | 否 | 各层显示名（键 `vol`／`collection`／`juan`／`hui`／`pian`） |
+| `collections[]` | `vol-collection-juan` 必填 | `code`（小写字母开头，册条目 `juan` 用它指 collection）、`title`、`work_id`（有就写）、`juan`（卷数）、`vols`（涉及的册号） |
 
 ### 3.4 `CHANGES.md`（original 版本目录下）
 

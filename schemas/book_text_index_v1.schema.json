@@ -97,7 +97,7 @@
             "type": "integer"
           },
           "juan": {
-            "description": "卷号：转录本写字符串（如 \"07\"）；original（自做书）每册一条，写本册所含卷的首末 [首卷, 末卷]（整数，首 ≤ 末）",
+            "description": "卷号：转录本写字符串（如 \"07\"）；original（自做书）每册一条，写本册所含卷的首末 [首卷, 末卷]（整数，首 ≤ 末）；vol-collection-juan 的册写 [{collection, juan:[首,末]}, …]（spec/07 §3.3a）",
             "anyOf": [
               {
                 "type": "string"
@@ -116,6 +116,39 @@
                 ],
                 "minItems": 2,
                 "maxItems": 2
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "collection",
+                    "juan"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "collection": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]*$"
+                    },
+                    "juan": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      ],
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  }
+                }
               }
             ]
           },
@@ -293,6 +326,71 @@
     },
     "other_sources": {
       "type": "array"
+    },
+    "text_layout": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "description": "目录模式（spec/07 §3.3a）。mode 决定 URL、编号、目录展开与各 pipeline 的认卷方式；levels 只是显示名。没写＝自做 Book 按 vol-juan；转录本不写",
+      "properties": {
+        "mode": {
+          "enum": [
+            "vol-juan",
+            "vol-collection-juan",
+            "hui",
+            "juan",
+            "pian"
+          ]
+        },
+        "levels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "各层显示名，如 {\"vol\":\"冊\",\"collection\":\"種\",\"juan\":\"卷\"}；可随意改，不参与逻辑"
+        },
+        "collections": {
+          "type": "array",
+          "description": "vol-collection-juan 才有：各 collection（含多册）",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "work_id": {
+                "type": "string"
+              },
+              "juan": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "本 collection 卷数"
+              },
+              "vols": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "涉及的册号"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
