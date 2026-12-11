@@ -184,7 +184,7 @@
                 },
                 "anchor": {
                   "type": "string",
-                  "pattern": "^\\d+:\\d+:-?\\d+[ab]?$"
+                  "pattern": "^\\d+:\\d+:-?\\d+(?:[ab]{1,2})?$"
                 }
               }
             }

@@ -35,7 +35,7 @@
         "properties": {
           "cell": {
             "type": "string",
-            "pattern": "^\\d+:\\d+:-?[1-9]\\d*[ab]?$",
+            "pattern": "^\\d+:\\d+:-?[1-9]\\d*(?:[ab]{1,2})?$",
             "description": "格位 key，必须在同章 char 里存在"
           },
           "current": {

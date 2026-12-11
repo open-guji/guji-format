@@ -37,7 +37,7 @@
         "properties": {
           "a": {
             "type": "string",
-            "pattern": "^\\d+:\\d+:-?[1-9]\\d*[ab]?$"
+            "pattern": "^\\d+:\\d+:-?[1-9]\\d*(?:[ab]{1,2})?$"
           },
           "c": {
             "type": "string",
