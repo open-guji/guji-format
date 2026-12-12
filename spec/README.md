@@ -19,7 +19,7 @@
 | [07 book-text 条目布局](./07-book-text-条目布局.md) | 条目目录、`manifest.json`、`index.json`、章文件、辑佚、汇总索引 | 1 | [`book_text_manifest_v1`](../schemas/book_text_manifest_v1.schema.json)、[`book_text_index_v1`](../schemas/book_text_index_v1.schema.json) |
 | [08 guji-decision](./08-guji-decision.md) | `NNN.decision.json` 候选字（**2026-11-09 停用**，候选移中心库待审单／KV） | 0.2 | [`guji_decision_v0.2`](../schemas/guji_decision_v0.2.schema.json) |
 | [09 guji-fig](./09-guji-fig.md) | `NNN.fig.json` 图片格与插图块的图 | 0.1 | [`guji_fig_v0.1`](../schemas/guji_fig_v0.1.schema.json) |
-| [10 guji-uchar](./10-guji-uchar.md) | 未收字登记册与私用区码位（**草案，待评审**） | 草案 0.1 | — |
+| [10 guji-uchar](./10-guji-uchar.md) | 未收字登记册与私用区码位（已合入，实现中） | 0.5 | — |
 
 `original`（本项目从书影做出来的文本）每章一组：char、cord、punct、entity、norm（用到图的章另有 fig）是真源（decision 2026-11-09 停用），存 main；lines、rich 由脚本生成，存生成分支 `derived`。转录本（维基、Kanripo、识典）和整理本用 `NNN.md`（＋整理本的 `NNN.json`）。
 
