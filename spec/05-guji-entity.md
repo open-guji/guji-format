@@ -45,7 +45,7 @@
       "source": "glm:glm-4.5-flash"
     },
     {
-      "id": "e00035", "type": "office", "text": "大理寺",
+      "id": "e00035", "type": "collective", "text": "大理寺",
       "anchor": {"start": "9:9:10a", "end": "9:9:12a"},
       "span": {"start_offset": 1121, "end_offset": 1124},
       "target": {"status": "new_candidate", "canonical_name": "大理寺"},
@@ -103,7 +103,8 @@
 | `work` | 书名、篇名 | `Work`（或 `Book`） | 书名号：正文里的《》来自标点层，实体层加波浪线 | 讀易私言、四書通證 |
 | `people` | 人名 | `Entity`（people） | 专名直线 | 許衡、王弼 |
 | `place` | 地名 | `Entity`（place） | 专名**双线** | 河內、資州 |
-| `office` | 官职、官署 | `Entity`（office） | 专名直线 | 集賢殿大學士、大理寺 |
+| `office` | 官职 | `Entity`（office） | 专名直线 | 集賢殿大學士、評事 |
+| `collective` | 集体（官署、机构等；12-16 起官署由 `office` 改此值，显示「集体」，对齐 book-index 实体库分类） | `Entity`（collective） | 专名直线 | 大理寺、集賢殿 |
 | `dynasty` | 朝代 | `Entity`（dynasty） | 专名直线 | 宋、元 |
 | `reign` | 年号 | `Entity`（reign） | 专名直线 | 乾道、建隆 |
 | `other` | 其他专名（族名、国名等），兜底 | `Entity` | 专名直线 | 匈奴 |
@@ -177,7 +178,7 @@ T 匹配流程内部用的 `coarse`、`reclass`、`route_to` 等字段**不进�
 规则：
 
 - 同一 `group.id` 的 span **至少 2 个**，读序上首尾相接（前一个的 `span.end_offset` 等于后一个的 `span.start_offset`），中间不夹别的字。
-- 组内各 span 的 `type` 可以不同：官署＋官职→`office`＋`office`；地名＋官职→`place`＋`office`；州＋县→`place`＋`place`。
+- 组内各 span 的 `type` 可以不同：官署＋官职→`collective`＋`office`（12-16 前为 `office`＋`office`）；地名＋官职→`place`＋`office`；州＋县→`place`＋`place`。
 - 整串不是一个可建档的条目，不另立整串 span，也不给整串写 `target`。
 - 不拆的：后段是书院名、山水名等第一期不建档的（「東湖書院山長」「峽州長楊山谷」），整串作一个 span。
 - 「X人」的籍贯：span 不含「人」字（「臨川人」→ span＝臨川）。
