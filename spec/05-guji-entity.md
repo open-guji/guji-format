@@ -253,3 +253,9 @@ T 匹配流程内部用的 `coarse`、`reclass`、`route_to` 等字段**不进�
 | 站内 `target.href`、`targets[].href` | 必带，`book-index://<类>/<entity_id>` | 不写；读取方由 `entity_id` 拼，类型段由 id 的类型位解出。原 href 与 entity_id 不一致的（并条后没跟着改指），以 entity_id 为准 |
 | `external` 的 `href` | 外部 URL | 不变 |
 | 顶层 `stats` | 选填，只供人看 | 不写；要看统计跑脚本 |
+
+## 十二、2026-12 `type` 加 `collective`
+
+用户 12-16 定：book-text 专名类型与 book-index 实体库分类对齐，官署、机构等集体（禮部、翰林院、書院、寺廟、大理寺……）改用新类型 `collective`（显示「集体」），`office` 只留官职（GUJI-793）。
+
+不升格式版本：这是向后兼容的新增枚举值（同 §十 `matched_multi` 的先例），v0.2、v0.3、v0.4 三份 schema 的 `type` 枚举都加了 `collective`，旧文件照样通过。网站阅读器 0.66.31 起已认此值。存量里原写 `office` 的官署由各书线按新口径重分类（殿本由 ZM 做）。
