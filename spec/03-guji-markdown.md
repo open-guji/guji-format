@@ -3,6 +3,7 @@
 > 状态：正式（v0.2；2026-10-09 按 book-text 实际补写 lines.md／rich.md 的生成规则，overview#497）
 > 适用：book-text 的章文件 `NNN.md`（转录本、整理本）；`original` 生成的 `NNN.lines.md`、`NNN.rich.md`；网页渲染、排版引擎。
 > v0.4（2026-11-02）：文件开头可写 YAML front matter（§2.6）。
+> v0.5（2026-12-18）：rich.md 增标注记法 `:ann[…]{type kind role}`（§四·8，syntax §18）；注册表增 `ann`。
 > 记法的逐条语法见 [syntax.md](./syntax.md)；中间表示见 [directives.md](./directives.md)；HTML 输出见 [ast.md](./ast.md)。总表见 [00](./00-总览.md)。
 
 ---
@@ -25,6 +26,7 @@
 | 表格 | `:::table` 容器 | [syntax §15](./syntax.md) |
 | 组字 | `:zi[IDS 或描述]` | [syntax §16](./syntax.md) |
 | 页码 | 独占一行的 `<!-- pN -->`（HTML 注释，渲染时不显示） | 本篇 §二·3 |
+| 标注（圈、书名框、方框…） | `:ann[十五]{type=frame kind=circle role=stroke_count}`（只在 rich.md） | [syntax §18](./syntax.md#18-标注-ann) |
 | 元数据 | 文件开头的 YAML front matter（`---` … `---`，渲染时不显示；v0.4 起） | [syntax §0.1](./syntax.md#01-不生效区inert-regions)、本篇 §2.6 |
 
 book-text 里有三种用到它的文件：
@@ -144,7 +146,12 @@ license: CC BY-SA 4.0
    - **多链接（`matched_multi`，05 §四·4）**：整个 span 写成一个不带链接的专名（单个 `/正嘉/`，相邻时 `:zm[二程]`），不按 `part` 切开，`targets[]` 有无 `part` 都一样。悬停卡由读取方直接读 entity 层，整个 span 一张卡、卡内逐项列出。解析器不用改。
    - 跨页的专名、书名：页码注释落在专名号、书名号里面，如 `[/國史院編<!-- p126 -->修/](…)`；解析器照认，渲染时不显示注释。
 7. 规范层（norm）暂不套用：rich 保持 char 原字。
-8. 全文末尾一个换行。
+8. **标注**（[11 guji-annotation](./11-guji-annotation.md)，2026-12-18 定）：章有 `NNN.annotation.json` 时，每条标注写成 `:ann[被标的字]{type=… kind=… [role=…]}`，三个属性取标注条目的 `type`、`kind`、`role`（没有 `role` 就不写）。细则（起止与标点的关系、嵌套顺序、交叉时不输出）见 [syntax §18](./syntax.md#18-标注-ann)。
+   - 被标的字取 char 里 `anchor.start`…`anchor.end` 各格的字，叠格（`.1/.2`）的字依次相邻，不留叠放记号；与专名（entity）正交，同一段字可以既是标注又是专名，能嵌套就两个都写。
+   - 标注与专名、夹注、别的标注交叉、没法嵌套的，该标注不在 rich 里输出，生成器报数；真源 annotation.json 不受影响。
+   - 带 `role` 的标注（笔画数、增）里的字不进检索与「正文」复制：纯文本输出为空，见 [ast §1.1](./ast.md)。
+   - 没有 annotation.json 的章，rich 照旧，逐字节不变。
+9. 全文末尾一个换行。
 
 ```markdown
 <!-- p3 -->欽定四庫全書總目卷四
