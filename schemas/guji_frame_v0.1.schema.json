@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-guji.org/schema/frame/v0.1.json",
+  "title": "GujiFrame",
+  "description": "字框层 (guji-frame v0.1，草案)：圈、书名框、方框等外挂在一段字上的标记，book-text original 每章一份（有框的章才有）；字本身写在 char，框只记锚点（字格永久编号 u）与校验字 text",
+  "type": "object",
+  "required": [
+    "$schema",
+    "book_id",
+    "volume",
+    "frames"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "book_id": {
+      "type": "string"
+    },
+    "volume": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "anchor",
+          "u_start",
+          "u_end"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^k\\d{5}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "shuming",
+              "square",
+              "other"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "校验字：anchor 起止之间各格的 c 按读序拼接"
+          },
+          "anchor": {
+            "type": "object",
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "type": "string",
+                "pattern": "^\\d+:\\d+:-?[1-9]\\d*(?:[ab]{1,2})?(?:\\.[1-9])?$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^\\d+:\\d+:-?[1-9]\\d*(?:[ab]{1,2})?(?:\\.[1-9])?$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "u_start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "u_end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "stroke_count",
+              "zeng"
+            ],
+            "description": "框的用意；只许 circle 用"
+          },
+          "source": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "role"
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "const": "circle"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "other"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "note"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

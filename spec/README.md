@@ -10,8 +10,8 @@
 | 篇 | 文件 | 格式版本 | Schema |
 |---|---|---|---|
 | [00 总览](./00-总览.md) | 全部文件一张表、派生关系、依赖表、坐标与版本线 | — | — |
-| [01 guji-cord](./01-guji-cord.md) | `NNN.cord.json` 每格像素框 | 0.2 | [`guji_cord_v0.2`](../schemas/guji_cord_v0.2.schema.json) |
-| [02 guji-char](./02-guji-char.md) | `NNN.char.json` 每格的字（文本唯一真源）；格位 key 定义 | 0.6 | [`guji_char_v0.6`](../schemas/guji_char_v0.6.schema.json) |
+| [01 guji-cord](./01-guji-cord.md) | `NNN.cord.json` 每格像素框 | 0.4 | [`guji_cord_v0.4`](../schemas/guji_cord_v0.4.schema.json) |
+| [02 guji-char](./02-guji-char.md) | `NNN.char.json` 每格的字（文本唯一真源）；格位 key 定义（含叠格 `.1/.2`） | 0.8 | [`guji_char_v0.8`](../schemas/guji_char_v0.8.schema.json) |
 | [03 guji-markdown](./03-guji-markdown.md) | 章文件 `NNN.md` 记法；`lines.md`、`rich.md` 生成规则 | 0.2 | — |
 | [04 guji-punct](./04-guji-punct.md) | `NNN.punct.json` 标点、分段、书名号、标题符 | 0.4 | [`guji_punct_v0.4`](../schemas/guji_punct_v0.4.schema.json) |
 | [05 guji-entity](./05-guji-entity.md) | `NNN.entity.json` 专名与专名号 | 0.4 | [`guji_entity_v0.4`](../schemas/guji_entity_v0.4.schema.json) |
@@ -19,6 +19,7 @@
 | [07 book-text 条目布局](./07-book-text-条目布局.md) | 条目目录、`manifest.json`、`index.json`、章文件、辑佚、汇总索引 | 1 | [`book_text_manifest_v1`](../schemas/book_text_manifest_v1.schema.json)、[`book_text_index_v1`](../schemas/book_text_index_v1.schema.json) |
 | [08 guji-decision](./08-guji-decision.md) | `NNN.decision.json` 候选字（**2026-11-09 停用**，候选移中心库待审单／KV） | 0.2 | [`guji_decision_v0.2`](../schemas/guji_decision_v0.2.schema.json) |
 | [09 guji-fig](./09-guji-fig.md) | `NNN.fig.json` 图片格与插图块的图 | 0.1 | [`guji_fig_v0.1`](../schemas/guji_fig_v0.1.schema.json) |
+| [11 guji-frame](./11-guji-frame.md) | `NNN.frame.json` 圈、方框、书名框等「框」：外挂在一段字上的标记（草案，待评审） | 0.1 | [`guji_frame_v0.1`](../schemas/guji_frame_v0.1.schema.json) |
 | [10 guji-uchar](./10-guji-uchar.md) | 未收字登记册与私用区码位（已合入，实现中） | 0.5 | — |
 
 `original`（本项目从书影做出来的文本）每章一组：char、cord、punct、entity、norm（用到图的章另有 fig）是真源（decision 2026-11-09 停用），存 main；lines、rich 由脚本生成，存生成分支 `derived`。转录本（维基、Kanripo、识典）和整理本用 `NNN.md`（＋整理本的 `NNN.json`）。
