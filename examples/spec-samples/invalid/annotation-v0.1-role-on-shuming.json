@@ -1,0 +1,35 @@
+{
+  "$schema": "https://open-guji.org/schema/annotation/v0.1.json",
+  "book_id": "988mhdsvsz",
+  "volume": 3,
+  "annotations": [
+    {
+      "id": "n00001",
+      "type": "frame",
+      "kind": "circle",
+      "role": "stroke_count",
+      "text": "十五",
+      "anchor": {
+        "start": "27:7:5.1",
+        "end": "27:7:5.2"
+      },
+      "u_start": 2,
+      "u_end": 3,
+      "source": "cv:frame_detect"
+    },
+    {
+      "id": "n00002",
+      "type": "frame",
+      "kind": "shuming",
+      "text": "說文",
+      "anchor": {
+        "start": "27:7:7b",
+        "end": "27:7:8"
+      },
+      "u_start": 7,
+      "u_end": 8,
+      "source": "cv:frame_detect",
+      "role": "stroke_count"
+    }
+  ]
+}

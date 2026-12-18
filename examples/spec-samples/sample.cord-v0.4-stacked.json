@@ -1,0 +1,36 @@
+{
+  "$schema": "https://open-guji.org/schema/cord/v0.4.json",
+  "book_id": "988mhdsvsz",
+  "volume": 3,
+  "pages": [
+    {
+      "page": 27,
+      "canvas": {
+        "id": "https://data.openguji.com/iiif/988mhdsvsz/canvas/03/0027",
+        "seq": "0027",
+        "width": 2353,
+        "height": 3121
+      },
+      "cells": [
+        {
+          "a": "27:7:5.1",
+          "box": [
+            1640,
+            820,
+            150,
+            70
+          ]
+        },
+        {
+          "a": "27:7:5.2",
+          "box": [
+            1640,
+            890,
+            150,
+            70
+          ]
+        }
+      ]
+    }
+  ]
+}
