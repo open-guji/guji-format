@@ -65,6 +65,7 @@
 | `zi` | `<span>` | `guji-zi` | 无，内容原样（IDS 或方位描述） |
 | `tu`（行内，图片格） | `<span>` | `guji-tu` | `data-guji-id`；内含 `<img class="guji-tu-img" alt="说明">`，查不到图时是 `.guji-tu-fallback`（`〔图：说明〕`） |
 | `tu`（leaf，插图块） | `<figure>` | `guji-tu guji-tu-block` | 同上 |
+| `ann` | `<span>` | `guji-ann` | `data-guji-type`、`data-guji-kind`、`data-guji-role`（有才写）；内容照常渲染，圈、框怎么画由样式或阅读器按这些属性决定 |
 | `table` | `<table>` | `guji-table` | 无 |
 | 表格行（合成，非指令） | `<tr>` | 无 | 由 `groupTableRows` 变换产生，见 [transform.ts](../packages/core/src/transform.ts) |
 | `th`／`td` | `<th>`／`<td>` | 无 | `colspan`／`rowspan`（对应属性 > 1 时） |
@@ -154,6 +155,7 @@ mdast → hast 阶段被丢弃（`allowDangerousHtml: false`）。
 | `qz` | `□`（猜测字不进入纯文本，只在校对模式的显示里出现） |
 | `zi` | 内容原样（IDS 或方位描述），检索时当作这个字的占位文本 |
 | `tu` | `□`（图片格、插图块都算一个占位符，检索跳过，同阙文） |
+| `ann` | 有 `role` 属性：空（版式记号，不进检索与复制，如圈里的笔画数）；无 `role`：内容 |
 | `table`／`th`／`td` | 逐格内容以空格连接，行之间换行；不体现 `colspan`/`rowspan` |
 
 保留 `bz`、`gz` 而丢弃 `sz`，得到的正是"整理者认定的**定本**"；

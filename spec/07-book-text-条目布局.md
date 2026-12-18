@@ -200,6 +200,7 @@ book-text/
 | `norm_file` | string | 否 | 规范层文件名 | `"002.norm.json"` |
 | `decision_file` | string | 否 | 候选层文件名 | `"002.decision.json"` |
 | `fig_file` | string | char 里有图片格或图列时必填（F-OV-13） | 图表文件名（[09](./09-guji-fig.md)） | `"005.fig.json"` |
+| `annotation_file` | string | 否（有标注的册才有） | 标注层文件名（圈、书名框、方框等，[11](./11-guji-annotation.md)）；校验：book-text F-OV-21 | `"002.annotation.json"` |
 | `pending_file` | string | 否 | 册级待审清单文件名；**只在 `proofing: true` 时存在**（F-OV-07，见 00 §4.3） | `"002.pending.json"` |
 | `proofing` | boolean | 文本线 0.x 时必填 `true` | 校对中；网站据此挂「欢迎帮助校对」banner（F-OV-06） | `true` |
 | `text_version` | string | 是 | 文本线版本，char `version` 的镜像；粗校完 `"0.1.0"`，精校完 `"1.0.0"` | `"1.0.0"` |

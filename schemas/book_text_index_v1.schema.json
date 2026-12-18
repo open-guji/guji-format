@@ -60,6 +60,11 @@
             "type": "string",
             "pattern": "^\\d{3,}\\.fig\\.json$"
           },
+          "annotation_file": {
+            "type": "string",
+            "pattern": "^\\d{3,}\\.annotation\\.json$",
+            "description": "标注层文件（guji-annotation）；有标注的册才有"
+          },
           "lines_file": {
             "type": "string",
             "pattern": "^\\d{3,}\\.lines\\.md$",

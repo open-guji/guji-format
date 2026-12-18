@@ -135,6 +135,16 @@ export const DIRECTIVES: readonly DirectiveSpec[] = [
     // （首个用 leaf 形态的指令），见 spec/syntax.md §17。
   },
   {
+    name: 'ann',
+    cn: '标注',
+    aliases: ['annotation', 'biaozhu'],
+    shapes: ['text'],
+    attributes: ['type', 'kind', 'role'],
+    tagName: 'span'
+    // 无短记号：rich.md 里标注层（guji-annotation）的一条写成 `:ann[十五]{type=frame kind=circle role=stroke_count}`，
+    // 见 spec/syntax.md §18、spec/03 §四。带 `role` 的整段不进纯文本。
+  },
+  {
     name: 'table',
     cn: '表格',
     aliases: [],

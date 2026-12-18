@@ -34,6 +34,7 @@
 | `qw` | 阙文 | `missing` | text | 无 | `[[…]]` |
 | `qz` | 缺字猜测 | `guess` | marker | `guess` | 无独立短记号，见 [syntax.md §14](./syntax.md#14-缺字猜测guess) |
 | `zi` | 组字 | `compose` | text | 无 | 无短记号，直接写 `:zi[…]` |
+| `ann` | 标注 | `annotation`、`biaozhu` | text | `type`、`kind`、`role` | 无短记号，见 [syntax.md §18](./syntax.md#18-标注-ann) |
 | `table` | 表格 | 无 | container | 无 | `:::table` … `:::`，见 [syntax.md §15](./syntax.md#15-表格容器-table) |
 | `tu` | 图 | `figure`、`tupian` | text / leaf | `id` | 无短记号，见 [syntax.md §17](./syntax.md#17-图-tu) |
 | `th`\* | 表格表头格 | 无 | text | `colspan`、`rowspan` | 内部表示，见下 |
@@ -54,6 +55,7 @@
 | `part` | `sm` | 自由文本 | 无 | 篇名，如 `藝文志` |
 | `guess` | `qz` | 自由文本，不含空白与花括号 | 无 | OCR／整理者对缺字的猜测 |
 | `colspan`、`rowspan` | `th`、`td` | 正整数字符串 | `1` | 跨列／跨行格数，`:::table` 规范化产生 |
+| `type`、`kind`、`role` | `ann` | 无空白与花括号的短词；取值登记在 [11 guji-annotation §3.3](./11-guji-annotation.md) | 无 | 标注的大类、形态、用意 |
 | `id` | `tu` | `[a-z0-9][a-z0-9-]*` | 无 | 图的 id，到同章 fig.json 里查文件（[09](./09-guji-fig.md)） |
 
 指令属性值在指令语法中一律是**字符串**；`n` 需由渲染器转成整数，

@@ -254,6 +254,22 @@ export function gujiHandlers(options: ResolvedHtmlOptions): Record<string, Handl
         )
       }
 
+      // 标注（guji-annotation 一条）：只给读取方一个挂载点，圈、框怎么画交给 CSS／阅读器按
+      // data-guji-type／kind／role 决定，见 spec/syntax.md §18。
+      case 'ann':
+        return element(
+          state,
+          node,
+          'span',
+          {
+            className: [cls('ann')],
+            'data-guji-type': attributes.type,
+            'data-guji-kind': attributes.kind,
+            'data-guji-role': attributes.role
+          },
+          children
+        )
+
       case 'table':
         return element(state, node, 'table', { className: [cls('table')] }, children)
 

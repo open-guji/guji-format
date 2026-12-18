@@ -1,6 +1,6 @@
 {
   "$schema": "./cases.schema.json",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "note": "guji-markdown 一致性测试语料。任何平台的实现都应通过这里的全部用例，见 ../conformance.md。",
   "cases": [
     {
@@ -778,6 +778,20 @@
       "note": "没有收尾的 --- 行，不是 front matter",
       "guji": "---\n子曰<孔子也>",
       "directive": "---\n子曰:jz[孔子也]"
+    },
+    {
+      "name": "ann/circle",
+      "note": "标注（圈十五）：已是指令形式，原样；带 role，渲染出 data 属性",
+      "guji": ":ann[十五]{type=frame kind=circle role=stroke_count}",
+      "directive": ":ann[十五]{type=frame kind=circle role=stroke_count}",
+      "html": "<p><span class=\"guji-ann\" data-guji-type=\"frame\" data-guji-kind=\"circle\" data-guji-role=\"stroke_count\">十五</span></p>"
+    },
+    {
+      "name": "ann/shuming-with-sm",
+      "note": "书名框在外、书名号在内（11 §六；syntax §18 规则 1）",
+      "guji": ":ann[《廣韻》]{type=frame kind=shuming}云",
+      "directive": ":ann[:sm[廣韻]]{type=frame kind=shuming}云",
+      "html": "<p><span class=\"guji-ann\" data-guji-type=\"frame\" data-guji-kind=\"shuming\"><span class=\"guji-sm\"><span class=\"guji-sm-mark\">《</span>廣韻<span class=\"guji-sm-mark\">》</span></span></span>云</p>"
     }
   ]
 }

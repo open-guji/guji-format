@@ -3,7 +3,7 @@
 > 状态：**草案**（v0.1，2026-12-18，Sheldon 定方向：圈、方框等识别后，要能对一段字加标记，字本身仍写汉字；同日改为更一般的「标注」，框只是其中一个 `type`），待评审。
 > 格式标识：`https://open-guji.org/schema/annotation/v0.1.json`
 > Schema：[`schemas/guji_annotation_v0.1.schema.json`](../schemas/guji_annotation_v0.1.schema.json)
-> 适用：book-text `original` 每章一份（有标注的章才有），真源，存 main。总表见 [00](./00-总览.md)。
+> 适用：book-text `original` 每章一份（有标注的章才有，章条目写 `annotation_file`，见 [07 §3.3](./07-book-text-条目布局.md)），真源，存 main。总表见 [00](./00-总览.md)。
 > 缘起：殿本《康熙字典》字头行有圈（圈里是「增」或笔画数），夹注里有八角书名框，第 3 册约 134 个圈、2205 个书名框。此前想过把圈内数字写成带圈数字 ⑮ 或 ○，被否：字要忠实写汉字，框是字外面的东西。
 
 ---
@@ -125,13 +125,13 @@
 
 - **阅读器**：读 char＋cord＋annotation，按 `type`／`kind` 画出标注（框：圈、八角框、方框）；悬停可显示「圈：笔画数 15」之类。带 `role` 的默认淡显并跳过检索。不认识的 `type` 一律忽略，只显示字。
 - **lines.md**：不变（只有字）。
-- **rich.md**：标注的记法由 [03 guji-markdown](./03-guji-markdown.md) 另行定（草案：`:ann[十五]{type=frame kind=circle role=stroke_count}`），本篇不规定；定之前 rich 不输出标注。
+- **rich.md**：标注写成 `:ann[十五]{type=frame kind=circle role=stroke_count}`（2026-12-18 定，见 [03 §四·8](./03-guji-markdown.md)、[syntax §18](./syntax.md#18-标注-ann)）；与专名等交叉、没法嵌套的标注不在 rich 里输出。
 - **导出**：对外的纯文本导出遇带 `role` 的标注默认剔除其中的字（可选保留，写成「〔圈：十五〕」），其余标注只输出里面的字。
 
 ## 七、校验
 
 - schema：`schemas/guji_annotation_v0.1.schema.json`。
-- 逻辑检查（book-text 校验器，另提）：① `u_start`、`u_end` 在 char 里存在且 `anchor` 与之同格；② `text` 等于 char 拼接；③ 同 `type`＋`kind` 不重叠；④ 叠格的 `.n` 编号连续（见 02 §二）；⑤ `role: stroke_count` 的 `text` 能解成 1–60 的整数。
+- 逻辑检查（book-text 校验器 F-OV-20 叠格、F-OV-21 标注层）：① `u_start`、`u_end` 在 char 里存在且 `anchor` 与之同格；② `text` 等于 char 拼接；③ 同 `type`＋`kind` 不重叠；④ 叠格的 `.n` 编号连续（见 02 §二）；⑤ `role: stroke_count` 的 `text` 能解成 1–60 的整数。
 
 ## 八、尚未定的事
 
