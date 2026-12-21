@@ -72,6 +72,7 @@
 | `text` | string | 是 | **校验字**：被标注的字 | 必须等于 `anchor.start`..`anchor.end` 各格的 `c` 按读序拼接 | `"十五"` |
 | `anchor` | object | 是 | 起止格位（含两端） | `start`、`end` 都是格位 key（含叠格，见 [02 §二](./02-guji-char.md)）；`end` 在读序上不早于 `start` | `{"start": "27:7:5.1", "end": "27:7:5.2"}` |
 | `u_start`、`u_end` | integer ≥1 | 是 | 起止格的字格永久编号，**以它为准**（[02 §4.10](./02-guji-char.md)） | 在同章 char 里存在；`anchor` 须指同一对格，冲突按 `u` 修 | `20431`、`20432` |
+| `parts` | array | 否 | **跨列框的其余各片**（2026-12-21 定，方案 A）：版面把同一个框隔成多片时（如八角书名框跨两列），首片仍写在 `anchor`／`u_start`／`u_end`，其余各片按读序依次列在这里，每项 `{anchor:{start,end}, u_start, u_end}` | 一个框只一条；每片各自连续、片间读序递增不重叠；`text` 为各片 char 按读序拼接；校验、人裁、撤框都只对这一条操作 | `[{"anchor":{"start":"27:8:1","end":"27:8:2"},"u_start":20441,"u_end":20442}]` |
 | `source` | string | 否 | 产出方 | `<类>:<名>`，同 punct（`cv:frame_detect`、`human:<人>`…）；`human:` 开头＝读者／整理者在判字卡上标的，**人＞cv**（见 §五） | `"cv:frame_detect"` |
 | `note` | string | `kind: other` 必填；别处可选 | 说明 | | |
 
@@ -109,7 +110,7 @@
 
 1. **校验字**：`text` 与 char 逐字相符；不符为锚点漂移，按 [00 §四](./00-总览.md) 的 remap 处理。
 2. **同一 `type`＋`kind` 的标注不许重叠**（同一个字不会同时在两个圈里）；**不同 `type` 或 `kind` 可以重叠**。
-3. 标注是连续一段：`u_start`、`u_end` 之间在读序上的所有格都被覆盖，不能挖洞。
+3. 标注每一片都是连续一段：`u_start`、`u_end` 之间在读序上的所有格都被覆盖，不能挖洞；有 `parts` 时每片各自连续，片与片之间可以不相邻。
 4. `frame` 的 `circle` 通常只框 1 个格号（含它的叠格），超过就是误检，校验器给警告，不拦。
 5. `role` 只能配 `frame`＋`circle`；`kind: other` 必带 `note`（schema 强制）。
 6. 与 entity 的 `work` 专名：书名框与 `work` 实体起止常相同，**不强制一致**（框是刻本事实，专名是整理判断）；不一致时校验器只报告。
