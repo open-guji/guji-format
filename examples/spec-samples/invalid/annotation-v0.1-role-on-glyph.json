@@ -1,0 +1,21 @@
+{
+  "$schema": "https://open-guji.org/schema/annotation/v0.1.json",
+  "book_id": "988mhdsvsz",
+  "volume": 3,
+  "annotations": [
+    {
+      "id": "n00001",
+      "type": "glyph",
+      "kind": "variant",
+      "role": "stroke_count",
+      "text": "悉",
+      "anchor": {
+        "start": "8:6:5",
+        "end": "8:6:5"
+      },
+      "u_start": 2,
+      "u_end": 2,
+      "source": "human:web"
+    }
+  ]
+}
