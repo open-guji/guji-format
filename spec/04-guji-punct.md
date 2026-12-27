@@ -3,6 +3,7 @@
 > 状态：正式（v0.1 2026-10-09 补到字段级，overview#497；**v0.2 2026-10-19 增标题符 `kind: heading`（分段符仍只锚段末字之后），删去保留值 `range`**，GUJI-240 用户定，见 §4.2）
 > 格式标识：`https://open-guji.org/schema/punct/v0.2.json`（v0.1 `…/punct/v0.1.json` 的文件原样仍合法，不必迁移；用了标题符就要写 v0.2）
 > **v0.3（11-23 格式瘦身）**：增顶层 `default_source`（[00 §4.6](./00-总览.md)）；不再写字下标缓存（`char_offset`，[00 §4.2](./00-总览.md)）；落盘每条一行（[00 §4.5](./00-总览.md)）。Schema：[`schemas/guji_punct_v0.3.schema.json`](../schemas/guji_punct_v0.3.schema.json)。v0.2 文件照读，迁移由脚本一次做完。
+> **v0.5（草案，2026-12-27）**：增制表符 `kind: tab`，只用于表格里的字，见 [12 §五](./12-表格.md)。Schema：[`schemas/guji_punct_v0.5.schema.json`](../schemas/guji_punct_v0.5.schema.json)。
 > Schema：[`schemas/guji_punct_v0.2.schema.json`](../schemas/guji_punct_v0.2.schema.json)（v0.1：[`guji_punct_v0.1.schema.json`](../schemas/guji_punct_v0.1.schema.json)）
 > 适用：**只用于 book-text 的 `original`**，每章一份，存 main。总表见 [00](./00-总览.md)。
 
@@ -102,6 +103,7 @@
 | `《` `》` | point | `《` before／`》` after | 书名号 | 在用 |
 | `\n\n` | **break** | after（锚段末字） | 自然段分段符。写两个换行是 Markdown 的分段写法：生成 rich.md 时原样插入，空一行才是另起一段 | 在用 |
 | `#`～`######` | **heading** | before | 标题符，`#` 的个数是级别（v0.2，§4.2） | v0.2 |
+| `\t`（可几个连写） | **tab** | after；格首空开用 before | 制表符，只在表格里（v0.5 草案，[12 §五](./12-表格.md)） | 草案 |
 | `——` | point | after | 破折号 | 允许，未用 |
 | `……` | point | after | 省略号 | 允许，未用 |
 | `（` `）` | point | `（` before／`）` after | 括号 | 允许，未用 |

@@ -4,7 +4,7 @@
   python3 scripts/check-schemas.py
 
 查三类东西：
-1. examples/spec-samples/*.json：每份都必须通过它对应的 schema；
+1. examples/spec-samples/*.json 与 tables/*/*.json：每份都必须通过它对应的 schema；
 2. spec/*.md 里的 ```json 代码块：能认出对应 schema 的都必须通过（认不出的只计数）；
 3. examples/spec-samples/invalid/*.json：每份都必须**不通过**——用来证明 schema 真的拦得住
    （例：manifest 的 versions[0] 写了 license: null，曾因 prefixItems 盖过 items 而漏检）。
@@ -52,7 +52,8 @@ def errors(sid, doc):
 
 problems, n_ok, n_skip = [], 0, 0
 
-for p in sorted(glob.glob(os.path.join(ROOT, "examples", "spec-samples", "*.json"))):
+for p in sorted(glob.glob(os.path.join(ROOT, "examples", "spec-samples", "*.json"))
+                + glob.glob(os.path.join(ROOT, "examples", "spec-samples", "tables", "*", "*.json"))):
     rel = os.path.relpath(p, ROOT)
     doc = json.load(open(p, encoding="utf-8"))
     sid = pick(doc)

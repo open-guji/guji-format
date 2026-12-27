@@ -1,0 +1,43 @@
+{
+ "$schema": "https://open-guji.org/schema/cord/v0.5.json",
+ "book_id": "988g89tszv",
+ "volume": 10,
+ "pages": [
+  {
+   "page": 59,
+   "canvas": {
+    "id": "https://data.openguji.com/iiif/988g89tszv/canvas/10/0059",
+    "seq": "0059",
+    "width": 1764,
+    "height": 2624
+   },
+   "cells": [],
+   "tables": [
+    {
+     "tab": 1,
+     "box": [
+      95,
+      102,
+      1576,
+      2430
+     ],
+     "cells": [
+      {
+       "at": [
+        1,
+        1
+       ],
+       "box": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "c": "字"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
