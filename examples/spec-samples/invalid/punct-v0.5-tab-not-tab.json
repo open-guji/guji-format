@@ -1,0 +1,17 @@
+{
+ "$schema": "https://open-guji.org/schema/punct/v0.5.json",
+ "version": "0.1.0",
+ "text_version": "0.1.0",
+ "book_id": "x",
+ "volume": 1,
+ "punctuations": [
+  {
+   "mark": " ",
+   "kind": "tab",
+   "pos": "after",
+   "anchor": "1:1010101:1",
+   "u": 1,
+   "pre_char": "周"
+  }
+ ]
+}

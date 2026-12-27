@@ -2,7 +2,7 @@
 """表格：schema 管不到的约束，外加「印本位置 → 整表 → 现代行列」的参考实现。规则出处：spec/12-表格.md。
 
   python3 scripts/check-tables.py                                   查 examples/spec-samples/tables/ 下全部样例（CI 用）
-  python3 scripts/check-tables.py 目录 [--show]                     查一个目录（char.json、table.json、可有 cord.json）；--show 打印现代排法
+  python3 scripts/check-tables.py 目录 [--show]                     查一个目录（char.json，可有 cord.json、punct.json）；--show 打印现代排法
 """
 import glob
 import json
@@ -63,16 +63,46 @@ def printed(pg):
         for at, c in t["cells"].items():
             n = [x["pos"][2] for x in c["lines"]]
             if sorted(n) != list(range(1, len(n) + 1)):
-                raise Bad(f"p{p} 第 {tab} 块 {at}: 格内行号应从 1 起连续，现为 {n}")
+                raise Bad(f"p{p} 第 {tab} 块 {at}: 格内行号应从 1 起连续（空行写 cells: []），现为 {n}")
+            if n and not max(c["lines"], key=lambda x: x["pos"][2])["cells"]:
+                raise Bad(f"p{p} 第 {tab} 块 {at}: 最左一行是空行，不用记")
     return out
 
 
-def resolve(char, table):
+def tabs(char):
+    """从格内空行推出制表符（12 §五）：→ (标点条目, [拿不准的格])。
+    同一竖栏里，至少两格在空行之后从同一行号起头，那个行号就是一个制表位；到第 k 个制表位要 k 个制表符。"""
+    out, odd = [], []
+    for pg in char["pages"]:
+        for tab, t in printed(pg).items():
+            runs = {}                              # 竖栏 → [(空行后起头的行号, 格, 短行序号, 按行号排的短行)]
+            for (s, k), c in t["cells"].items():
+                ls = sorted(c["lines"], key=lambda x: x["pos"][2])
+                for i, x in enumerate(ls):
+                    if i and x["cells"] and not ls[i - 1]["cells"]:
+                        runs.setdefault(s, []).append((x["pos"][2], (s, k), i, ls))
+            for s, rs in runs.items():
+                n = [r[0] for r in rs]
+                stops = sorted({x for x in n if n.count(x) > 1})
+                done = {}
+                for start, at, i, ls in sorted(rs, key=lambda r: (r[1], r[0])):
+                    if start not in stops:
+                        odd.append((pg["page"], tab, at))
+                        continue
+                    need = stops.index(start) + 1 - done.get(at, 0)
+                    done[at] = stops.index(start) + 1
+                    prev = [y for y in ls[:i] if y["cells"]]
+                    x = prev[-1]["cells"][-1] if prev else ls[i]["cells"][0]
+                    out.append({"mark": "\t" * need, "kind": "tab", "pos": "after" if prev else "before", "anchor": x["a"], "u": x["u"], "pre_char": x["c"]})
+    return out, odd
+
+
+def resolve(char):
     """→ {id: {"grid": {(S, T): 单元格}, "size": (S 数, T 数)}}。S、T 是整表的表格行、表格列。
     单元格：span、segs（{段: [字格…]}，字格带 page）、from（[(页, 块, 表格行, 表格列)…]）、todo。"""
     pages = {pg["page"]: printed(pg) for pg in char["pages"]}
     out, used = {}, {}
-    for tb in table["tables"]:
+    for tb in char.get("tables", []):
         tid = tb["id"]
         if tid in out:
             raise Bad(f"表 {tid} 重复")
@@ -204,19 +234,20 @@ def check_cord(char, cord):
 
 def check_dir(d):
     load = lambda n: json.load(open(os.path.join(d, n), encoding="utf-8"))
-    char, table = load("char.json"), load("table.json")
-    for k in ("book_id", "volume"):
-        if char[k] != table[k]:
-            raise Bad(f"{k} 不一致")
-    if table["text_version"] != char["version"]:
-        raise Bad("table 的 text_version 与 char 的 version 不一致")
+    has = lambda n: os.path.exists(os.path.join(d, n))
+    char = load("char.json")
     us = [x["u"] for pg in char["pages"] for c in pg["columns"] for x in c["cells"]]
     if len(set(us)) != len(us) or max(us) > char["u_max"]:
         raise Bad("u 重复或超过 u_max")
-    res = resolve(char, table)
-    if os.path.exists(os.path.join(d, "cord.json")):
+    res = resolve(char)
+    if has("cord.json"):
         check_cord(char, load("cord.json"))
-    return {tb["id"]: modern(tb, res[tb["id"]]) for tb in table["tables"]}
+    if has("punct.json"):
+        key = lambda ps: {(x["u"], x["pos"]): (x["mark"], x["anchor"], x["pre_char"]) for x in ps}
+        have, want = key([x for x in load("punct.json")["punctuations"] if x.get("kind") == "tab"]), key(tabs(char)[0])
+        if have != want:
+            raise Bad(f"制表符与格内空行对不上：{sorted(set(have.items()) ^ set(want.items()))[:3]}")
+    return {tb["id"]: modern(tb, res[tb["id"]]) for tb in char.get("tables", [])}
 
 
 def main(argv):

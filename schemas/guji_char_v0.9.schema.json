@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://open-guji.org/schema/char/v0.9.json",
   "title": "GujiChar",
-  "description": "定字文本 (guji-char v0.9 草案)：在 v0.8 上增表格的印本层——列类别 table（单元格里的一短行，pos＝[表格行, 表格列, 行]）、格字段 seg、页级 tables（这一页上印的那一块）。只记印在哪里，不记整表关系；整表见 guji-table（NNN.table.json）。v0.1–v0.8 文件原样合法",
+  "description": "定字文本 (guji-char v0.9 草案)：在 v0.8 上增表格的印本层——列类别 table（单元格里的一短行，pos＝[表格行, 表格列, 行]）、格字段 seg、页级 tables（这一页上印的那一块）。只记印在哪里，；顶层 tables 记整表（跨哪几页、怎么接、怎么转成现代行列）。v0.1–v0.8 文件原样合法",
   "type": "object",
   "required": [
     "$schema",
@@ -280,7 +280,7 @@
                   },
                   "minItems": 3,
                   "maxItems": 3,
-                  "description": "[表格行, 表格列, 行]：本页这块表里，从右往左第几竖栏、从上往下第几横栏、格内从右往左第几短行，都从 1 起；合并格取右上角。只许 kind: table"
+                  "description": "[表格行, 表格列, 行]：本页这块表里，从右往左第几竖栏、从上往下第几横栏、格内从右往左第几短行（空着的短行也占号，写成 cells: []），都从 1 起；合并格取右上角。只许 kind: table"
                 },
                 "dir": {
                   "const": "h",
@@ -348,9 +348,6 @@
                       "col": {
                         "minimum": 1010101,
                         "maximum": 9999999
-                      },
-                      "cells": {
-                        "minItems": 1
                       },
                       "raised": false,
                       "lead_blank": false
@@ -511,7 +508,174 @@
         ]
       }
     },
-    "tables": false
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "parts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "表的 id，全书唯一；网页按它显示一整张表"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "row": {
+            "enum": [
+              "strip",
+              "tier"
+            ],
+            "description": "现代的一行取自什么：strip＝表格行（竖栏，缺省）；tier＝表格列（横栏）"
+          },
+          "head": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "strips": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "最前（最右）几个表格行是表头"
+              },
+              "tiers": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "最上几个表格列是表头"
+              }
+            }
+          },
+          "parts": {
+            "type": "array",
+            "minItems": 1,
+            "description": "按阅读顺序列出各页上的块",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "page"
+              ],
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "tab": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9,
+                  "description": "页内第几块，缺省 1"
+                },
+                "join": {
+                  "const": true,
+                  "description": "本块第一个表格行就是上一块最后一个表格行（一竖栏被页边切开）"
+                },
+                "strips": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "description": "第 i 项＝本块第 i 个表格行是整表第几个；0＝不进整表（重印的表头）"
+                },
+                "tiers": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "description": "第 i 项＝本块第 i 个表格列是整表第几个；0＝不进整表"
+                },
+                "head_seg": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "本块第一个表格行里，每格的第几段是表头；接整表时抽出来单独成一个表格行"
+                }
+              },
+              "not": {
+                "required": [
+                  "join",
+                  "strips"
+                ]
+              }
+            }
+          },
+          "merge": {
+            "type": "array",
+            "minItems": 1,
+            "description": "逻辑上是一格、印本却有格线（或页边）隔开的；坐标是整表的",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "span"
+              ],
+              "properties": {
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "整表 [表格行, 表格列]，右上角"
+                },
+                "span": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "占 [几个表格行, 几个表格列]"
+                }
+              }
+            }
+          },
+          "prev": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "volume",
+              "id"
+            ],
+            "properties": {
+              "volume": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              }
+            },
+            "description": "跨册：接在哪册哪张表之后"
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "表格列中途换了、只好另起一张的几张表，写同一个组名"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "整表定义：一张完整的表由哪几页的哪几块组成、怎么接、怎么转成现代的行列。可以缺（只有印本层时）；写在哪册，表就从哪册开始"
+    }
   },
   "if": {
     "properties": {
