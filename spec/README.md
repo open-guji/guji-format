@@ -20,6 +20,7 @@
 | [08 guji-decision](./08-guji-decision.md) | `NNN.decision.json` 候选字（**2026-11-09 停用**，候选移中心库待审单／KV） | 0.2 | [`guji_decision_v0.2`](../schemas/guji_decision_v0.2.schema.json) |
 | [09 guji-fig](./09-guji-fig.md) | `NNN.fig.json` 图片格与插图块的图 | 0.1 | [`guji_fig_v0.1`](../schemas/guji_fig_v0.1.schema.json) |
 | [11 guji-annotation](./11-guji-annotation.md) | `NNN.annotation.json` 外挂在一段字上的标注（现登记 `frame`：圈、书名框、方框；草案，待评审） | 0.1 | [`guji_annotation_v0.1`](../schemas/guji_annotation_v0.1.schema.json) |
+| [12 表格](./12-表格.md) | 表格在 char／cord 里的存法：印本行列、整表行列、合并格、跨页（**草案，待评审**） | char 0.9／cord 0.5 | [`guji_char_v0.9`](../schemas/guji_char_v0.9.schema.json)、[`guji_cord_v0.5`](../schemas/guji_cord_v0.5.schema.json) |
 | [10 guji-uchar](./10-guji-uchar.md) | 未收字登记册与私用区码位（已合入，实现中） | 0.5 | — |
 
 `original`（本项目从书影做出来的文本）每章一组：char、cord、punct、entity、norm（用到图的章另有 fig）是真源（decision 2026-11-09 停用），存 main；lines、rich 由脚本生成，存生成分支 `derived`。转录本（维基、Kanripo、识典）和整理本用 `NNN.md`（＋整理本的 `NNN.json`）。

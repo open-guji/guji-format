@@ -1,0 +1,683 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-guji.org/schema/char/v0.9.json",
+  "title": "GujiChar",
+  "description": "定字文本 (guji-char v0.9 草案)：在 v0.8 上增表格——列类别 table（格内短行）、页级 tables（表片：印在这页的那一块）、顶层 tables（整表）。单元格既记印本行列 rc，也能换算到整表行列。v0.1–v0.8 文件原样合法",
+  "type": "object",
+  "required": [
+    "$schema",
+    "version",
+    "book_id",
+    "volume",
+    "pages",
+    "u_max"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-3]\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "description": "文本线内容版本；index.json 该章 text_version 是它的镜像"
+    },
+    "review": {
+      "type": "object",
+      "description": "验收记录，文本线 major ≥2 时必填",
+      "required": [
+        "date",
+        "signed_by",
+        "sample"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signed_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sample": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "object",
+              "minProperties": 1
+            }
+          ]
+        }
+      }
+    },
+    "book_id": {
+      "type": "string"
+    },
+    "volume": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "册号，等于 book-text original/index.json 该章的 n"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "page",
+          "columns"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "col",
+                "cells"
+              ],
+              "properties": {
+                "col": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "raised": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lead_blank": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "body",
+                    "banxin",
+                    "blank",
+                    "figure",
+                    "table"
+                  ]
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "a",
+                      "c"
+                    ],
+                    "properties": {
+                      "a": {
+                        "type": "string",
+                        "pattern": "^\\d+:\\d+:-?[1-9]\\d*(?:[ab]{1,2})?(?:\\.[1-9])?$"
+                      },
+                      "c": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "lane": {
+                        "type": "string",
+                        "enum": [
+                          "main",
+                          "solo",
+                          "jz_r",
+                          "jz_l"
+                        ],
+                        "description": "表格里大字正文 main（缺省）、单行小字 solo、双行夹注 jz_r／jz_l，与正文同"
+                      },
+                      "lacuna": {
+                        "type": "boolean"
+                      },
+                      "guess": {
+                        "type": "boolean"
+                      },
+                      "guess_c": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[^\\s{}]+$",
+                        "description": "阙文格的推测字：单字，或 Unicode 未收字的 IDS／组字式；只许出现在 lacuna: true、c 为 □ 的格上，与 guess 互斥"
+                      },
+                      "zi": {
+                        "type": "string"
+                      },
+                      "fig": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]*$",
+                        "description": "图片格：这格是图形不是字，值是同章 fig.json 里的图 id；c 写 □，不带 lacuna／guess／guess_c／zi"
+                      },
+                      "pending_reason": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*$",
+                        "description": "待审格：这格还没人审定，值是待审原因（open-guji-cv PendingReason 的英文名，推不出写 unknown）；c 是机器暂定的字，机器没给字写 □。与 lacuna／guess_c／fig 互斥"
+                      },
+                      "unk": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[^\\s{}]+$",
+                        "description": "无法识别字：图上有字、人审定认不出，且 Unicode 没有对应字；值是部件描述或 IDS（如「左王右旦」「⿰王旦」），c 写 □。与 lacuna／guess／guess_c／zi／fig／pending_reason 互斥"
+                      },
+                      "u": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "字格永久编号：册内唯一，发了永不改、永不复用（v0.6 起，见 spec/02 §五）"
+                      }
+                    },
+                    "allOf": [
+                      {
+                        "if": {
+                          "required": [
+                            "guess_c"
+                          ]
+                        },
+                        "then": {
+                          "required": [
+                            "lacuna"
+                          ],
+                          "properties": {
+                            "lacuna": {
+                              "const": true
+                            },
+                            "c": {
+                              "const": "□"
+                            },
+                            "guess": false
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": [
+                            "fig"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "c": {
+                              "const": "□"
+                            },
+                            "lacuna": false,
+                            "guess": false,
+                            "guess_c": false,
+                            "zi": false,
+                            "unk": false
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": [
+                            "pending_reason"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "lacuna": false,
+                            "guess_c": false,
+                            "fig": false,
+                            "unk": false
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": [
+                            "unk"
+                          ]
+                        },
+                        "then": {
+                          "properties": {
+                            "c": {
+                              "const": "□"
+                            },
+                            "lacuna": false,
+                            "guess": false,
+                            "guess_c": false,
+                            "zi": false,
+                            "fig": false,
+                            "pending_reason": false
+                          }
+                        }
+                      }
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "span": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "图列占几列（含 col 本列），只许 kind: figure 用；缺省 1"
+                },
+                "fig": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "图列引用的图 id，在同章 fig.json 里有；只许 kind: figure 用"
+                },
+                "part": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "属于本页第几个表片（pages[].tables[].part）；只许 kind: table"
+                },
+                "rc": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "印本位置 [行, 栏]：在本表片里从上往下第几行、从右往左第几栏，1 起；合并格取右上角那格；只许 kind: table"
+                },
+                "dir": {
+                  "const": "h",
+                  "description": "这一短行横写（自右向左）；缺省竖写"
+                },
+                "rot": {
+                  "const": 180,
+                  "description": "这一短行倒着写（史記將相名臣表的倒書）"
+                },
+                "seg": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "格内第几段，缺省 1；一格里互不连读的几段文字分开（侯表格中央的年数与两侧的事）"
+                },
+                "role": {
+                  "enum": [
+                    "head",
+                    "rep"
+                  ],
+                  "description": "head＝与数据同印在一格里的行头／栏头（史記 11 冊 80 頁「楚」＋「十八月」）；rep＝换页重印的表头，接整表时不算。单独占一格的表头不写"
+                }
+              },
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "figure"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "fig"
+                ],
+                "properties": {
+                  "cells": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "else": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "fig"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "span"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "table"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "part",
+                      "rc"
+                    ],
+                    "properties": {
+                      "col": {
+                        "minimum": 100000
+                      },
+                      "cells": {
+                        "minItems": 1
+                      },
+                      "raised": false,
+                      "lead_blank": false
+                    }
+                  },
+                  "else": {
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "part"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "rc"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "dir"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "rot"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "seg"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "role"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tables": {
+            "type": "array",
+            "minItems": 1,
+            "description": "本页的表片，按读序",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "part",
+                "size"
+              ],
+              "properties": {
+                "part": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "页内表片号，1 起"
+                },
+                "size": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "本表片印了几行几栏 [行数, 栏数]"
+                },
+                "table": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "description": "整表 id，在顶层 tables 里有；还没接成整表时不写"
+                },
+                "row_map": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 1,
+                  "description": "第 i 项＝本片第 i 行是整表第几行"
+                },
+                "col_map": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 1,
+                  "description": "第 i 项＝本片第 i 栏是整表第几栏；两栏同号＝一栏被拆开印"
+                },
+                "cells": {
+                  "type": "array",
+                  "minItems": 1,
+                  "description": "只列特别的单元格：印本合并格（span）、整表位置不能由 map 推出的格（at）",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "rc"
+                    ],
+                    "anyOf": [
+                      {
+                        "required": [
+                          "span"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "at"
+                        ]
+                      }
+                    ],
+                    "properties": {
+                      "rc": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
+                      "span": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "合并格占 [几行, 几栏]"
+                      },
+                      "at": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "description": "所属整表单元格的右上角 [行, 栏]"
+                      }
+                    }
+                  }
+                },
+                "todo": {
+                  "const": true,
+                  "description": "这片的字还没录全（空格不能当真空）"
+                }
+              },
+              "dependentRequired": {
+                "table": [
+                  "row_map",
+                  "col_map"
+                ],
+                "row_map": [
+                  "table"
+                ],
+                "col_map": [
+                  "table"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "u_max": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "本册发过的最大 u；新格取 u_max+1"
+    },
+    "u_retired": {
+      "type": "array",
+      "description": "作废的 u（并掉或删掉），永不复用；稀疏",
+      "items": {
+        "type": "object",
+        "required": [
+          "u"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "u": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "into": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "并进了哪个 u"
+          },
+          "gone": {
+            "const": true,
+            "description": "字格删掉了"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "into"
+            ]
+          },
+          {
+            "required": [
+              "gone"
+            ]
+          }
+        ]
+      }
+    },
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "description": "本册的整表",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "head_rows": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "最上几行是表头，缺省 0"
+          },
+          "head_cols": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "最右几栏是表头，缺省 0"
+          },
+          "prev": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "volume",
+              "id"
+            ],
+            "properties": {
+              "volume": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              }
+            },
+            "description": "跨册时接在哪册哪张表之后；行列号接着上一册往下数"
+          },
+          "group": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "栏目中途换了、另起一张的几张表，写同一个组名，按出现先后为序"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "version": {
+        "pattern": "^[2-3]\\."
+      }
+    },
+    "required": [
+      "version"
+    ]
+  },
+  "then": {
+    "required": [
+      "review"
+    ]
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "u_max"
+        ]
+      },
+      "then": {
+        "properties": {
+          "pages": {
+            "items": {
+              "properties": {
+                "columns": {
+                  "items": {
+                    "properties": {
+                      "cells": {
+                        "items": {
+                          "required": [
+                            "u"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "dependentRequired": {
+    "u_retired": [
+      "u_max"
+    ]
+  }
+}
