@@ -1,0 +1,25 @@
+{
+ "$schema": "https://open-guji.org/schema/table/v0.1.json",
+ "version": "0.1.0",
+ "text_version": "0.1.0",
+ "book_id": "988g89tszv",
+ "volume": 10,
+ "tables": [
+  {
+   "id": "t10-1",
+   "title": "百官公卿表下（節選）",
+   "head": {
+    "tiers": 1
+   },
+   "parts": [
+    {
+     "page": 59
+    },
+    {
+     "page": 60,
+     "join": true
+    }
+   ]
+  }
+ ]
+}

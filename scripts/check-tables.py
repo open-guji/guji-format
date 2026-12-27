@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""guji-char v0.9 表格：schema 管不到的约束，外加「印本位置 → 整表位置」的参考实现。
+"""表格：schema 管不到的约束，外加「印本位置 → 整表 → 现代行列」的参考实现。规则出处：spec/12-表格.md。
 
-  python3 scripts/check-tables.py [char.json … [--cord cord.json …]] [--show]
-
-不带参数时查 examples/spec-samples 里的 v0.9 样例（CI 用）。--show 打印接成整表后的内容。
-规则出处：spec/12-表格.md。
+  python3 scripts/check-tables.py                                   查 examples/spec-samples/tables/ 下全部样例（CI 用）
+  python3 scripts/check-tables.py 目录 [--show]                     查一个目录（char.json、table.json、可有 cord.json）；--show 打印现代排法
 """
 import glob
 import json
@@ -14,147 +12,248 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def printed_cells(frag):
-    """一个表片 → {印本右上角 (r,c): (跨行, 跨栏, 指定的 at 或 None)}，合并格只留右上角。"""
-    rows, cols = frag["size"]
-    special = {tuple(x["rc"]): x for x in frag.get("cells", [])}
-    taken, out = {}, {}
-    for rc, x in special.items():
-        rs, cs = x.get("span", [1, 1])
-        for r in range(rc[0], rc[0] + rs):
-            for c in range(rc[1], rc[1] + cs):
-                if r > rows or c > cols:
-                    raise ValueError(f"合并格 {rc} 超出表片 {rows}×{cols}")
-                if (r, c) in taken:
-                    raise ValueError(f"单元格 {(r, c)} 被 {taken[r, c]} 与 {rc} 重复占用")
-                taken[r, c] = rc
-        out[rc] = (rs, cs, tuple(x["at"]) if "at" in x else None)
-    for r in range(1, rows + 1):
-        for c in range(1, cols + 1):
-            if (r, c) not in taken:
-                out[r, c] = (1, 1, None)
+class Bad(ValueError):
+    pass
+
+
+def col_id(tab, pos):
+    """表格短行的列号：第一位是页内第几块，后面每两位依次是表格行、表格列、行。"""
+    return tab * 1000000 + pos[0] * 10000 + pos[1] * 100 + pos[2]
+
+
+def printed(pg):
+    """一页 → {tab: {"size", "todo", "cells": {(表格行, 表格列): {"span": (行, 列), "lines": [短行…]}}}}，合并格只留右上角。"""
+    out, p = {}, pg["page"]
+    for t in pg.get("tables", []):
+        if t["tab"] in out:
+            raise Bad(f"p{p}: 第 {t['tab']} 块表重复")
+        ns, nt = t["size"]
+        cells, taken = {}, {}
+        for m in t.get("merge", []):
+            (s, k), (a, b) = m["at"], m["span"]
+            if s + a - 1 > ns or k + b - 1 > nt:
+                raise Bad(f"p{p}: 合并格 {m['at']} 超出 {ns}×{nt}")
+            for x in range(s, s + a):
+                for y in range(k, k + b):
+                    if (x, y) in taken:
+                        raise Bad(f"p{p}: 单元格 {(x, y)} 被两个合并格占用")
+                    taken[x, y] = (s, k)
+            cells[s, k] = {"span": (a, b), "lines": []}
+        for x in range(1, ns + 1):
+            for y in range(1, nt + 1):
+                if (x, y) not in taken:
+                    cells[x, y] = {"span": (1, 1), "lines": []}
+        out[t["tab"]] = {"size": (ns, nt), "todo": t.get("todo", False), "cells": cells}
+    for c in pg["columns"]:
+        if c.get("kind") != "table":
+            continue
+        where = f"p{p} 列 {c['col']}"
+        if c["tab"] not in out:
+            raise Bad(f"{where}: 本页没有第 {c['tab']} 块表")
+        if c["col"] != col_id(c["tab"], c["pos"]):
+            raise Bad(f"{where}: 列号与 pos {c['pos']} 对不上，应为 {col_id(c['tab'], c['pos'])}")
+        at = tuple(c["pos"][:2])
+        if at not in out[c["tab"]]["cells"]:
+            raise Bad(f"{where}: {at} 超出表格，或落在合并格里面（应写右上角）")
+        out[c["tab"]]["cells"][at]["lines"].append(c)
+        for x in c["cells"]:
+            if x["a"].split(":")[:2] != [str(p), str(c["col"])]:
+                raise Bad(f"{where}: 格位 {x['a']} 不属于这一短行")
+    for tab, t in out.items():
+        for at, c in t["cells"].items():
+            n = [x["pos"][2] for x in c["lines"]]
+            if sorted(n) != list(range(1, len(n) + 1)):
+                raise Bad(f"p{p} 第 {tab} 块 {at}: 格内行号应从 1 起连续，现为 {n}")
     return out
 
 
-def resolve(doc):
-    """→ {整表 id: {(行, 栏): {"extent": 占到的整表格, "from": [(页, part, r, c)…], "segs": {段号: 字}, "head": 同格行头, "todo"}}}"""
-    known = {t["id"] for t in doc.get("tables", [])}
-    out, used = {t: {} for t in known}, set()
-    for pg in doc["pages"]:
-        p, frags = pg["page"], {}
-        for f in pg.get("tables", []):
-            if f["part"] in frags:
-                raise ValueError(f"p{p}: part {f['part']} 重复")
-            try:
-                cells = printed_cells(f)
-            except ValueError as e:
-                raise ValueError(f"p{p} part {f['part']}: {e}") from None
-            frags[f["part"]] = cells
-            tid = f.get("table")
-            f_at = {}
-            if tid is not None:
-                if tid not in known:
-                    raise ValueError(f"p{p}: 整表 {tid} 不在顶层 tables 里")
-                used.add(tid)
-                rm, cm = f["row_map"], f["col_map"]
-                if [len(rm), len(cm)] != f["size"]:
-                    raise ValueError(f"p{p} part {f['part']}: row_map／col_map 长度与 size 不符")
-                if rm != sorted(rm) or cm != sorted(cm):
-                    raise ValueError(f"p{p} part {f['part']}: row_map／col_map 须不减")
-                for (r, c), (rs, cs, at) in cells.items():
-                    ext = {(R, C) for R in rm[r - 1:r - 1 + rs] for C in cm[c - 1:c - 1 + cs]}
-                    key = at or min(ext)
-                    if at:
-                        ext.add(at)
-                    f_at[r, c] = key
-                    g = out[tid].setdefault(key, {"extent": set(), "from": [], "segs": {}, "head": "", "todo": False})
-                    g["extent"] |= ext
-                    g["from"].append((p, f["part"], r, c))
-                    g["todo"] |= f.get("todo", False)
-            frags[f["part"]] = (cells, f_at, tid)
-        for col in pg["columns"]:
-            if col.get("kind") != "table":
-                continue
-            if col["part"] not in frags:
-                raise ValueError(f"p{p} 列 {col['col']}: 没有表片 part {col['part']}")
-            cells, f_at, tid = frags[col["part"]]
-            rc = tuple(col["rc"])
-            if rc not in cells:
-                raise ValueError(f"p{p} 列 {col['col']}: rc {rc} 超出表片，或落在合并格里面（应写右上角）")
-            if tid is not None and col.get("role") != "rep":
-                g = out[tid][f_at[rc]]
-                text = "".join(x["c"] for x in col["cells"])
-                if col.get("role") == "head":
-                    g["head"] += text
-                else:
-                    k = col.get("seg", 1)
-                    g["segs"][k] = g["segs"].get(k, "") + text
-    if known - used:
-        raise ValueError(f"整表 {sorted(known - used)} 没有任何表片")
-    for tid, cells in out.items():          # 一个整表格须是实心矩形；两个整表格不许重叠
+def resolve(char, table):
+    """→ {id: {"grid": {(S, T): 单元格}, "size": (S 数, T 数)}}。S、T 是整表的表格行、表格列。
+    单元格：span、segs（{段: [字格…]}，字格带 page）、from（[(页, 块, 表格行, 表格列)…]）、todo。"""
+    pages = {pg["page"]: printed(pg) for pg in char["pages"]}
+    out, used = {}, {}
+    for tb in table["tables"]:
+        tid = tb["id"]
+        if tid in out:
+            raise Bad(f"表 {tid} 重复")
+        grid, last = {}, 0
+        whole = {}
+        for m in tb.get("merge", []):
+            (s, k), (a, b) = m["at"], m["span"]
+            for x in range(s, s + a):
+                for y in range(k, k + b):
+                    if (x, y) in whole:
+                        raise Bad(f"{tid}: 整表位置 {(x, y)} 被两个 merge 占用")
+                    whole[x, y] = (s, k)
+
+        def put(key, extent, src, chars, todo):
+            for e in list(extent):
+                if e in whole:
+                    key = whole[e]
+            g = grid.setdefault(key, {"extent": set(), "from": [], "segs": {}, "todo": False})
+            g["extent"] |= extent
+            g["from"].append(src)
+            g["todo"] |= todo
+            for seg, x in chars:
+                g["segs"].setdefault(seg, []).append(x)
+
+        for i, part in enumerate(tb["parts"]):
+            p, tab = part["page"], part.get("tab", 1)
+            where = f"{tid} 第 {i + 1} 块（p{p}:{tab}）"
+            if p not in pages or tab not in pages[p]:
+                raise Bad(f"{where}: char 里没有这块表")
+            if (p, tab) in used:
+                raise Bad(f"{where}: 已经属于 {used[p, tab]}")
+            used[p, tab] = tid
+            frag = pages[p][tab]
+            ns, nt = frag["size"]
+            hs = part.get("head_seg")
+            if part.get("join") and i == 0 and "prev" not in tb:
+                raise Bad(f"{where}: 第一块不能 join（跨册的要写 prev）")
+            first = max(last, 1) if part.get("join") else last + 1
+            if hs:
+                first += 1                       # 抽出来的表头占前一个表格行
+            strips = part.get("strips") or list(range(first, first + ns))
+            tiers = part.get("tiers") or list(range(1, nt + 1))
+            for name, arr, n in (("strips", strips, ns), ("tiers", tiers, nt)):
+                if len(arr) != n:
+                    raise Bad(f"{where}: {name} 有 {len(arr)} 项，这块表印了 {n}")
+                nz = [x for x in arr if x]
+                if nz != sorted(nz):
+                    raise Bad(f"{where}: {name} 须不减")
+            if hs and strips[0] < 2:
+                raise Bad(f"{where}: head_seg 前面没有位置放表头")
+            last = max([last] + strips)
+            for (s, k), c in frag["cells"].items():
+                ext = {(S, T) for S in strips[s - 1:s - 1 + c["span"][0]] for T in tiers[k - 1:k - 1 + c["span"][1]] if S and T}
+                if not ext:
+                    continue
+                key = min(ext)
+                chars = [(x.get("seg", 1), {**x, "page": p}) for ln in c["lines"] for x in ln["cells"]]
+                src = (p, tab, s, k)
+                if hs and s == 1:
+                    put((key[0] - 1, key[1]), {(S - 1, T) for S, T in ext if S == key[0]}, src, [x for x in chars if x[0] == hs], frag["todo"])
+                    chars = [x for x in chars if x[0] != hs]
+                put(key, ext, src, chars, frag["todo"])
         seen = {}
-        for key, g in cells.items():
-            rs, cs = zip(*g["extent"])
-            if len(g["extent"]) != (max(rs) - min(rs) + 1) * (max(cs) - min(cs) + 1) or key != (min(rs), min(cs)):
-                raise ValueError(f"{tid} {key}: 各片拼起来不是以它为右上角的矩形 {sorted(g['extent'])}")
-            for e in g["extent"]:
+        for key, g in grid.items():              # 拼起来须是以 key 为角的实心矩形，互不重叠
+            ss, ts = zip(*g["extent"])
+            g["span"] = (max(ss) - min(ss) + 1, max(ts) - min(ts) + 1)
+            if key != (min(ss), min(ts)) or len(g["extent"]) != g["span"][0] * g["span"][1]:
+                raise Bad(f"{tid} {key}: 拼起来不是矩形 {sorted(g.pop('extent'))}")
+            for e in g.pop("extent"):
                 if e in seen:
-                    raise ValueError(f"{tid}: 整表位置 {e} 同时属于 {seen[e]} 和 {key}")
+                    raise Bad(f"{tid}: 整表位置 {e} 同时属于 {seen[e]} 和 {key}")
                 seen[e] = key
+        for m in tb.get("merge", []):
+            if tuple(m["at"]) not in grid or grid[tuple(m["at"])]["span"] != tuple(m["span"]):
+                raise Bad(f"{tid}: merge {m} 有一部分没有印")
+        out[tid] = {"grid": grid, "size": (max(s for s, _ in seen), max(t for _, t in seen))}
     return out
 
 
-def check_cord(doc, cord):
-    pages = {pg["page"]: pg for pg in cord["pages"]}
-    for pg in doc["pages"]:
-        q = pages.get(pg["page"], {})
-        have = {f["part"]: f for f in q.get("tables", [])}
-        frags = {f["part"]: f for f in pg.get("tables", [])}
-        for part, f in have.items():
-            if part not in frags:
-                raise ValueError(f"p{pg['page']}: cord 多出表片 {part}")
-            a = {tuple(x["rc"]) for x in f["cells"]}
-            if a != set(printed_cells(frags[part])) or len(a) != len(f["cells"]):
-                raise ValueError(f"p{pg['page']} part {part}: cord 的单元格与 char 对不上")
-        if have and set(frags) - set(have):
-            raise ValueError(f"p{pg['page']}: cord 缺表片 {sorted(set(frags) - set(have))}")
-        keys = {c["a"] for col in pg["columns"] for c in col["cells"]}
-        extra = {c["a"] for c in q.get("cells", [])} - keys
+def modern(tb, res):
+    """整表 → 现代排法：{"rows", "cols", "cells": {(行, 列): {rowspan, colspan, th, segs, from, todo}}, "missing"}。
+    row=strip（缺省）：表格行→现代的行，表格列→现代的列；row=tier 对调。missing 是没有印的位置（不是空格）。"""
+    flip = tb.get("row", "strip") == "tier"
+    h = tb.get("head", {})
+    S, T = res["size"]
+    f = (lambda s, t: (t, s)) if flip else (lambda s, t: (s, t))
+    cells, cover = {}, set()
+    for (s, t), g in res["grid"].items():
+        rs, cs = f(*g["span"])
+        r, c = f(s, t)
+        cells[r, c] = {"rowspan": rs, "colspan": cs, "th": s <= h.get("strips", 0) or t <= h.get("tiers", 0),
+                       "segs": [g["segs"][k] for k in sorted(g["segs"])], "from": g["from"], "todo": g["todo"]}
+        cover |= {(r + i, c + j) for i in range(rs) for j in range(cs)}
+    rows, cols = f(S, T)
+    miss = [(r, c) for r in range(1, rows + 1) for c in range(1, cols + 1) if (r, c) not in cover]
+    return {"rows": rows, "cols": cols, "cells": cells, "missing": miss}
+
+
+def text(cell):
+    """一格的文字：小字用〈〉括起，段与段之间用 ／。"""
+    out = []
+    for seg in cell["segs"]:
+        s, note = "", False
+        for x in seg:
+            n = x.get("lane", "main") != "main"
+            s += ("〈" if n else "〉") if n != note else ""
+            s, note = s + x["c"], n
+        out.append(s + ("〉" if note else ""))
+    return "／".join(out)
+
+
+def check_cord(char, cord):
+    q = {pg["page"]: pg for pg in cord["pages"]}
+    for pg in char["pages"]:
+        c = q.get(pg["page"])
+        if not c:
+            continue
+        pr, have = printed(pg), {t["tab"]: t for t in c.get("tables", [])}
+        if have and set(have) != set(pr):
+            raise Bad(f"p{pg['page']}: cord 与 char 的表格块对不上")
+        for tab, t in have.items():
+            at = [tuple(x["at"]) for x in t["cells"]]
+            if set(at) != set(pr[tab]["cells"]) or len(set(at)) != len(at):
+                raise Bad(f"p{pg['page']} 第 {tab} 块: cord 的单元格与 char 对不上")
+        extra = {x["a"] for x in c["cells"]} - {x["a"] for k in pg["columns"] for x in k["cells"]}
         if extra:
-            raise ValueError(f"p{pg['page']}: cord 有 char 没有的格 {sorted(extra)[:3]}")
+            raise Bad(f"p{pg['page']}: cord 有 char 没有的格 {sorted(extra)[:3]}")
+
+
+def check_dir(d):
+    load = lambda n: json.load(open(os.path.join(d, n), encoding="utf-8"))
+    char, table = load("char.json"), load("table.json")
+    for k in ("book_id", "volume"):
+        if char[k] != table[k]:
+            raise Bad(f"{k} 不一致")
+    if table["text_version"] != char["version"]:
+        raise Bad("table 的 text_version 与 char 的 version 不一致")
+    us = [x["u"] for pg in char["pages"] for c in pg["columns"] for x in c["cells"]]
+    if len(set(us)) != len(us) or max(us) > char["u_max"]:
+        raise Bad("u 重复或超过 u_max")
+    res = resolve(char, table)
+    if os.path.exists(os.path.join(d, "cord.json")):
+        check_cord(char, load("cord.json"))
+    return {tb["id"]: modern(tb, res[tb["id"]]) for tb in table["tables"]}
 
 
 def main(argv):
     show = "--show" in argv
-    argv = [a for a in argv if a != "--show"]
-    i = argv.index("--cord") if "--cord" in argv else len(argv)
-    chars, cords = argv[:i], argv[i + 1:]
-    if not argv:
-        d = os.path.join(ROOT, "examples", "spec-samples")
-        chars = sorted(glob.glob(os.path.join(d, "sample.char-v0.9*.json")))
-        cords = sorted(glob.glob(os.path.join(d, "sample.cord-v0.5*.json")))
-    load = lambda p: json.load(open(p, encoding="utf-8"))
-    by_vol = {(c["book_id"], c["volume"]): c for c in map(load, cords)}
-    bad = 0
-    for p in chars:
-        doc = load(p)
+    dirs = [a for a in argv if a != "--show"]
+    base = os.path.join(ROOT, "examples", "spec-samples", "tables")
+    want_bad = [] if dirs else sorted(glob.glob(os.path.join(base, "invalid", "*", "")))
+    dirs = dirs or [d for d in sorted(glob.glob(os.path.join(base, "*", ""))) if os.path.basename(d[:-1]) != "invalid"]
+    fail = 0
+    for d in dirs:
+        name = os.path.basename(d.rstrip("/"))
         try:
-            res = resolve(doc)
-            cord = by_vol.get((doc["book_id"], doc["volume"]))
-            if cord:
-                check_cord(doc, cord)
-        except ValueError as e:
-            print(f"✗ {os.path.basename(p)}: {e}")
-            bad += 1
-            continue
-        print(f"✓ {os.path.basename(p)}: {len(res)} 张整表，{sum(map(len, res.values()))} 个整表格" + ("，cord 对上" if cord else ""))
-        if show:
-            for tid, cells in res.items():
-                for k in sorted(cells, key=lambda k: (k[1], k[0])):
-                    g = cells[k]
-                    if g["segs"] or g["head"]:
-                        print(f"  {tid} 行{k[0]} 栏{k[1]} 占{len(g['extent'])}: {'〔' + g['head'] + '〕' if g['head'] else ''}{' ／ '.join(g['segs'][s] for s in sorted(g['segs']))}   ← {g['from']}")
-    return 1 if bad else 0
+            for tid, m in check_dir(d).items():
+                full = sum(any(c["segs"]) for c in m["cells"].values())
+                print(f"✓ {name} {tid}: 现代 {m['rows']} 行 × {m['cols']} 列，有字 {full} 格" + (f"，没有印的 {len(m['missing'])} 格" if m["missing"] else ""))
+                if show:
+                    for r in range(1, m["rows"] + 1):
+                        row = []
+                        for c in range(1, m["cols"] + 1):
+                            x = m["cells"].get((r, c))
+                            if x:
+                                row.append(("!" if x["th"] else "") + (text(x) or "_") + (f"{{{x['rowspan']}×{x['colspan']}}}" if (x["rowspan"], x["colspan"]) != (1, 1) else ""))
+                            else:
+                                row.append("·" if (r, c) in m["missing"] else "^")
+                        print("  " + " | ".join(row))
+        except Bad as e:
+            print(f"✗ {name}: {e}")
+            fail += 1
+    for d in want_bad:
+        try:
+            check_dir(d)
+        except Bad as e:
+            print(f"✓ 该拦的拦住了 {os.path.basename(d[:-1])}: {e}")
+        else:
+            print(f"✗ 该拦的没拦住 {d}")
+            fail += 1
+    return 1 if fail else 0
 
 
 if __name__ == "__main__":

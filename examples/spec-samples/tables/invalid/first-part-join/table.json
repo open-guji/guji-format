@@ -1,0 +1,56 @@
+{
+ "$schema": "https://open-guji.org/schema/table/v0.1.json",
+ "version": "0.1.0",
+ "text_version": "0.1.0",
+ "book_id": "example",
+ "volume": 1,
+ "tables": [
+  {
+   "id": "t01-1",
+   "title": "上下拆頁、重印表頭、合併格跨頁",
+   "head": {
+    "strips": 1,
+    "tiers": 1
+   },
+   "parts": [
+    {
+     "page": 1
+    },
+    {
+     "page": 2,
+     "tab": 1,
+     "strips": [1, 2, 3],
+     "tiers": [0, 4, 5]
+    }
+   ],
+   "merge": [
+    {"at": [2, 3], "span": [2, 2]}
+   ]
+  },
+  {
+   "id": "t01-2",
+   "title": "行頭與首列同印一格",
+   "head": {
+    "strips": 1
+   },
+   "parts": [
+    {
+     "page": 2,
+     "tab": 2,
+     "head_seg": 1
+    }
+   ]
+  },
+  {
+   "id": "t01-3",
+   "title": "世系圖，一橫欄一世",
+   "row": "tier",
+   "parts": [
+    {
+     "page": 3,
+     "join": true
+    }
+   ]
+  }
+ ]
+}
