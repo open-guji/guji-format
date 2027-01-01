@@ -14,7 +14,7 @@
 
 | 类 | 是什么 | char 里怎么记 | cord 里怎么记 |
 |---|---|---|---|
-| **图片格**（`kind: inline`） | 在正文字流里占一格（偶尔连几格）的图形，Unicode 没有对应字。例：殿本《總目》册 5 第 148 叶「圖作▢形」 | 格上加 `fig`，`c` 写 `□`，见 [02 §4.7](./02-guji-char.md) | 照旧在 `cells[]` |
+| **图片格**（`kind: inline`） | 在正文字流里占一格（偶尔连几格）的图形，Unicode 没有对应字。例：殿本《總目》册 5 第 148 叶「圖作▢形」 | 格上加 `fig`，`c` 写 `▣`（`U+25A3`，旧版兼容 `□`），见 [02 §4.7](./02-guji-char.md) | 照旧在 `cells[]` |
 | **插图块**（`kind: block`） | 占若干列、半页或整页的插图、图表、卦图、地图；正文在这里断开 | `columns[]` 里一项 `kind: figure` 的图列，见 [02 §4.7](./02-guji-char.md) | `marks[]` 一项 `kind: figure`，见 [01 §3.6](./01-guji-cord.md) |
 
 fig.json 记每张图的来源、说明与文件；char 只记「哪一格／哪一列是图、是哪张图」。
@@ -105,7 +105,7 @@ cv 再次导出时，**保留**已有的 `source: redraw` 条目，不用裁图�
 | char | 格的 `fig`、图列的 `fig` 引用本文件的 `id`；本文件每张图都要被引用（不留孤图） |
 | cord | 图片格：`box` 等于 cord 该格的框；插图块：等于 cord `marks.figure`（同 `fig`）的框 |
 | norm | 图片格不许出现在 norm 里（图没有通行字） |
-| punct、entity、decision | 照常锚格位；图片格的校验字是 `□` |
+| punct、entity、decision | 照常锚格位；图片格的校验字是 `▣`（`U+25A3`，旧版兼容 `□`） |
 | lines.md、rich.md | 图片格写 `:tu[说明]{id=…}`，图列写一行 `::tu[说明]{id=…}`，见 [03 §三](./03-guji-markdown.md) |
 | index.json | 章条目用 `fig_file` 声明（[07 §3.3](./07-book-text-条目布局.md)）；char 里有图就必须声明 |
 
@@ -115,7 +115,7 @@ cv 再次导出时，**保留**已有的 `source: redraw` 条目，不用裁图�
 
 1. 章条目声明了 `fig_file` 就必须存在；char 里有 `fig` 或图列就必须声明 `fig_file`。
 2. char 每个 `fig`、cord 每个 `marks.figure.fig` 在本文件里有；本文件每张图都被引用；`kind` 与引用方一致（格 → `inline`，图列 → `block`）。
-3. 图片格 `c` 为 `□`，不带 `lacuna`／`guess`／`guess_c`／`zi`；图列 `cells` 为空（schema 强制）。
+3. 图片格 `c` 为 `▣`（旧版兼容 `□`），不带 `lacuna`／`guess`／`guess_c`／`zi`；图列 `cells` 为空（schema 强制）。
 4. `file` 存在，`sha256` 对得上，≤ 1 MB；SVG 不含脚本、外链、内嵌位图。
 5. `page`、`box` 与 cord 一致。
 6. norm 里没有图片格。

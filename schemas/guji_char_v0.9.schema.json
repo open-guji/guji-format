@@ -206,7 +206,10 @@
                         "then": {
                           "properties": {
                             "c": {
-                              "const": "□"
+                              "enum": [
+                                "▣",
+                                "□"
+                              ]
                             },
                             "lacuna": false,
                             "guess": false,
@@ -240,7 +243,10 @@
                         "then": {
                           "properties": {
                             "c": {
-                              "const": "□"
+                              "enum": [
+                                "〓",
+                                "□"
+                              ]
                             },
                             "lacuna": false,
                             "guess": false,
